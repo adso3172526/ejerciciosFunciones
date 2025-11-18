@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Taller (FOR) - Ejercicio 5: Tensión en una cuerda (T = m × g)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-4" style="max-width: 920px;">
+    <h1 class="h4 mb-2">Taller ciclo <code>for</code> — Ejercicio 5</h1>
+    <p class="text-muted">
+      Cuando un objeto cuelga sin aceleración adicional, la tensión es <strong>T = m × g</strong>. 
+      Ingresarás <em>n</em> masas y calcularemos la tensión de cada una con un ciclo <code>for</code>. :contentReference[oaicite:1]{index=1}
+    </p>
+
+    <!-- Paso 1: configurar n y g -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">1) Configurar número de objetos y gravedad</h2>
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="cantidad">Cantidad de objetos (n)</label>
+            <input id="cantidad" type="text" inputmode="numeric" class="form-control" placeholder="Ej: 4">
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="g">Gravedad g (m/s²)</label>
+            <input id="g" type="text" inputmode="decimal" class="form-control" value="9.8">
+          </div>
+          <div class="col-12 col-md-4 d-grid">
+            <label class="form-label invisible">.</label>
+            <button class="btn btn-success" type="button" onclick="iniciar()">Comenzar</button>
+          </div>
+        </div>
+        <div id="estado" class="alert alert-secondary mt-3 mb-0">Pendiente de iniciar…</div>
+      </div>
+    </div>
+
+    <!-- Paso 2: ingresar masas una por una -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">2) Ingresar masa (iteración actual)</h2>
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-3">
+            <label class="form-label">Iteración</label>
+            <div id="iteracion" class="form-control bg-light">—</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="masa">Masa m (kg)</label>
+            <input id="masa" type="text" inputmode="decimal" class="form-control" placeholder="Ej: 3.2" disabled>
+          </div>
+          <div class="col-12 col-md-3 d-grid">
+            <label class="form-label invisible">.</label>
+            <button id="btnGuardar" class="btn btn-primary" type="button" onclick="guardarIteracion()" disabled>Guardar</button>
+          </div>
+        </div>
+        <small class="text-muted d-block mt-2">Se calculará <code>T = m × g</code> y se añadirá al historial.</small>
+      </div>
+    </div>
+
+    <!-- Resumen -->
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Último resultado</h2>
+            <div id="ultimo" class="alert alert-info py-2 mb-0">Sin datos</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Ingresos</h2>
+            <div id="conteo" class="display-6 mb-0">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Pendientes</h2>
+            <div id="pendientes" class="display-6 mb-0">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historial (reprocesado con FOR) -->
+    <div class="card shadow-sm mt-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">3) Historial (procesado con <code>for</code>)</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>m (kg)</th>
+                <th>g (m/s²)</th>
+                <th>T = m×g (N)</th>
+              </tr>
+            </thead>
+            <tbody id="tabla"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fin -->
+    <div id="fin" class="alert alert-success mt-3 d-none">
+      ¡Listo! Se completaron todas las iteraciones. Recarga la página para reiniciar.
+    </div>
+  </div>
+
+  <!-- JS en línea -->
+  <script>
+    // -------- utilidades / funciones puras --------
+    function parseNumero(txt) {
+      if (typeof txt !== "string") return NaN;
+      return Number(txt.trim().replace(",", "."));
+    }
+    function tension(m, g) { return m * g; } // T = m × g
+
+    // -------- estado --------
+    let n = 0, idx = 0;
+    let g = 9.8;
+    const masas = [];
+
+    // -------- refs --------
+    const inN = document.getElementById("cantidad");
+    const inG = document.getElementById("g");
+    const outEstado = document.getElementById("estado");
+
+    const inM = document.getElementById("masa");
+    const btnGuardar = document.getElementById("btnGuardar");
+    const outIter = document.getElementById("iteracion");
+
+    const outUltimo = document.getElementById("ultimo");
+    const outConteo = document.getElementById("conteo");
+    const outPend = document.getElementById("pendientes");
+    const tbody = document.getElementById("tabla");
+    const alertaFin = document.getElementById("fin");
+
+    // -------- acciones --------
+    function iniciar() {
+      const nVal = parseInt((inN.value || "").trim(), 10);
+      g = parseNumero(inG.value);
+
+      if (!Number.isInteger(nVal) || nVal <= 0) {
+        outEstado.textContent = "Ingresa un entero positivo para n (ej: 4).";
+        outEstado.className = "alert alert-danger mt-3 mb-0";
+        return;
+      }
+      if (!Number.isFinite(g) || g <= 0) {
+        outEstado.textContent = "Ingresa una gravedad g válida (> 0).";
+        outEstado.className = "alert alert-danger mt-3 mb-0";
+        return;
+      }
+
+      n = nVal; idx = 0; masas.length = 0;
+      inM.disabled = false; btnGuardar.disabled = false;
+
+      outEstado.textContent = "Iniciado. Ingresa m (kg) y presiona “Guardar”.";
+      outEstado.className = "alert alert-success mt-3 mb-0";
+
+      actualizarPaneles();
+      mostrarIteracion();
+      inM.focus();
+    }
+
+    function guardarIteracion() {
+      if (idx >= n) return;
+
+      const m = parseNumero(inM.value);
+      if (!Number.isFinite(m) || m <= 0) {
+        outUltimo.textContent = "Ingresa una masa válida (> 0).";
+        return;
+      }
+
+      masas.push(m);
+      idx++;
+
+      // Reprocesar TODO con FOR (requisito)
+      renderizarHistorialConFor();
+
+      // Mostrar último resultado
+      const T = tension(m, g);
+      outUltimo.textContent = `m=${m} kg | g=${g} m/s² | T=${T.toFixed(2)} N`;
+
+      // Limpiar y continuar
+      inM.value = "";
+      actualizarPaneles();
+
+      if (idx === n) {
+        finalizar();
+      } else {
+        mostrarIteracion();
+        inM.focus();
+      }
+    }
+
+    function renderizarHistorialConFor() {
+      tbody.innerHTML = "";
+      for (let i = 0; i < masas.length; i++) {
+        const m = masas[i];
+        const T = tension(m, g);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${i + 1}</td>
+          <td>${m}</td>
+          <td>${g}</td>
+          <td>${T.toFixed(2)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function mostrarIteracion() {
+      outIter.textContent = `${idx + 1} de ${n}`;
+    }
+
+    function actualizarPaneles() {
+      outConteo.textContent = String(idx);
+      outPend.textContent = String(Math.max(n - idx, 0));
+    }
+
+    function finalizar() {
+      inM.disabled = true;
+      btnGuardar.disabled = true;
+      outIter.textContent = "Completado";
+      alertaFin.classList.remove("d-none");
+    }
+
+    // Exponer para los botones
+    window.iniciar = iniciar;
+    window.guardarIteracion = guardarIteracion;
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

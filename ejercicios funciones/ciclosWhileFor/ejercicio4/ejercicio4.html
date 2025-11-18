@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ejercicio 4 - Simulación (Primera Ley de Newton)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-4" style="max-width: 920px;">
+    <h1 class="h4 mb-3">Ejercicio 4: Simulación con t = 1s</h1>
+    <p class="text-muted">
+      Si F = 0, el objeto permanece en reposo (fin). Si F ≠ 0: a = F/m, v = v + a·t, d = v·t, con t = 1s.
+    </p>
+
+    <!-- Configuración inicial (masa) -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">1) Configurar masa</h2>
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="masa">Masa (kg)</label>
+            <input id="masa" type="text" inputmode="decimal" class="form-control" placeholder="Ej: 2.5">
+          </div>
+          <div class="col-12 col-md-3 d-grid">
+            <button class="btn btn-success" type="button" onclick="iniciar()">Iniciar simulación</button>
+          </div>
+          <div class="col-12 col-md-5">
+            <div id="estado" class="alert alert-secondary mb-0">Pendiente de iniciar…</div>
+          </div>
+        </div>
+        <small class="text-muted d-block mt-2">La masa se fija al iniciar. Luego avanzarás segundo a segundo.</small>
+      </div>
+    </div>
+
+    <!-- Paso por segundo (fuerza) -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">2) Avanzar 1 segundo</h2>
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="fuerza">Fuerza F (N)</label>
+            <input id="fuerza" type="text" inputmode="decimal" class="form-control" placeholder="Ej: 10">
+          </div>
+          <div class="col-12 col-md-3 d-grid">
+            <button id="btnAvanzar" class="btn btn-primary" type="button" onclick="avanzar1s()" disabled>Aplicar 1s</button>
+          </div>
+          <div class="col-12 col-md-5">
+            <div id="ultimo" class="alert alert-info mb-0">Sin cálculos</div>
+          </div>
+        </div>
+        <small class="text-muted d-block mt-2">
+          Tip: Si ingresas <strong>F = 0</strong> en cualquier paso, la simulación termina.
+        </small>
+      </div>
+    </div>
+
+    <!-- Resumen -->
+    <div class="row g-3">
+      <div class="col-12 col-md-3">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Velocidad actual (m/s)</h2>
+            <div id="velocidad" class="display-6 mb-0">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Distancia total (m)</h2>
+            <div id="distancia" class="display-6 mb-0">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Segundos (totales)</h2>
+            <div id="segundos" class="display-6 mb-0">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Segundos en movimiento</h2>
+            <div id="segMovimiento" class="display-6 mb-0">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historial -->
+    <div class="card shadow-sm mt-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Historial por segundo</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>t (s)</th>
+                <th>F (N)</th>
+                <th>a = F/m (m/s²)</th>
+                <th>v (m/s)</th>
+                <th>Δd = v·t (m)</th>
+                <th>d total (m)</th>
+              </tr>
+            </thead>
+            <tbody id="tabla"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fin -->
+    <div id="fin" class="alert alert-warning mt-3 d-none">
+      Simulación finalizada: se ingresó <strong>F = 0</strong>. Recarga la página para reiniciar.
+    </div>
+  </div>
+
+  <!-- JS en línea (simple y claro) -->
+  <script>
+    // ---- utilidades ----
+    function parseNumero(txt) {
+      if (typeof txt !== "string") return NaN;
+      const limpio = txt.trim().replace(",", ".");
+      return Number(limpio);
+    }
+
+    // ---- estado ----
+    let m = NaN;       // masa
+    let v = 0;         // velocidad actual
+    let dTotal = 0;    // distancia acumulada
+    let tTotal = 0;    // segundos totales simulados
+    let tEnMovimiento = 0; // segundos con v != 0 (después de actualizar)
+
+    let iniciado = false;
+    let finalizado = false;
+
+    // ---- refs UI ----
+    const inMasa = document.getElementById("masa");
+    const inF = document.getElementById("fuerza");
+    const btnAvanzar = document.getElementById("btnAvanzar");
+
+    const outEstado = document.getElementById("estado");
+    const outUltimo = document.getElementById("ultimo");
+    const outVel = document.getElementById("velocidad");
+    const outDist = document.getElementById("distancia");
+    const outSeg = document.getElementById("segundos");
+    const outSegMov = document.getElementById("segMovimiento");
+    const tbody = document.getElementById("tabla");
+    const alertaFin = document.getElementById("fin");
+
+    // ---- iniciar ----
+    function iniciar() {
+      if (iniciado) return;
+      const mTxt = inMasa.value;
+      const mNum = parseNumero(mTxt);
+
+      if (!Number.isFinite(mNum) || mNum <= 0) {
+        outEstado.textContent = "Ingresa una masa válida (> 0).";
+        outEstado.className = "alert alert-danger mb-0";
+        return;
+      }
+
+      m = mNum;
+      iniciado = true;
+      outEstado.textContent = "Simulación iniciada. Masa fijada.";
+      outEstado.className = "alert alert-success mb-0";
+      inMasa.disabled = true;
+      btnAvanzar.disabled = false;
+      inF.focus();
+    }
+
+    // ---- avanzar 1s ----
+    function avanzar1s() {
+      if (!iniciado || finalizado) return;
+
+      const F = parseNumero(inF.value);
+      if (!Number.isFinite(F)) {
+        outUltimo.textContent = "Ingresa una fuerza válida (ej: 10 o -4).";
+        return;
+      }
+
+      // Condición de fin
+      if (F === 0) {
+        finalizar();
+        return;
+      }
+
+      const t = 1;                // s
+      const a = F / m;            // m/s²
+      v = v + a * t;              // actualizar velocidad
+      const deltaD = v * t;       // distancia de este segundo (según enunciado)
+      dTotal += deltaD;
+      tTotal += 1;
+
+      // segundos en movimiento (si después de actualizar v ≠ 0)
+      if (v !== 0) tEnMovimiento += 1;
+
+      // mostrar
+      outUltimo.textContent = `a = ${a.toFixed(2)} m/s² | v = ${v.toFixed(2)} m/s | Δd = ${deltaD.toFixed(2)} m`;
+      outVel.textContent = v.toFixed(2);
+      outDist.textContent = dTotal.toFixed(2);
+      outSeg.textContent = String(tTotal);
+      outSegMov.textContent = String(tEnMovimiento);
+
+      // historial
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${tTotal}</td>
+        <td>${F}</td>
+        <td>${a.toFixed(2)}</td>
+        <td>${v.toFixed(2)}</td>
+        <td>${deltaD.toFixed(2)}</td>
+        <td>${dTotal.toFixed(2)}</td>
+      `;
+      tbody.appendChild(tr);
+
+      // preparar siguiente paso
+      inF.value = "";
+      inF.focus();
+    }
+
+    // ---- finalizar ----
+    function finalizar() {
+      finalizado = true;
+      btnAvanzar.disabled = true;
+      inF.disabled = true;
+      alertaFin.classList.remove("d-none");
+      outUltimo.textContent = "F = 0 ⇒ objeto en reposo. Simulación finalizada.";
+    }
+
+    // Exponer funciones a botones
+    window.iniciar = iniciar;
+    window.avanzar1s = avanzar1s;
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

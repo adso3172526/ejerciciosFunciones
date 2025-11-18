@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ejercicio 3 - Salario neto con deducciones</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-4" style="max-width: 880px;">
+    <h1 class="h4 mb-2">Ejercicio 3: Salario neto con deducciones</h1>
+    <p class="text-muted">
+      Ingresa el <strong>salario base</strong> y el <strong>salario mínimo vigente</strong>. Se aplican los descuentos y reglas del enunciado
+      (salud 12%, pensión 16%, ARL 5.2%, subsidio de transporte $114.000 si salario &lt; 2 SMMLV, retención 4% si salario &gt; 4 SMMLV). <!-- PDF -->
+    </p>
+
+    <!-- Entrada -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">1) Datos de entrada</h2>
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="salario">Salario base ($)</label>
+            <input id="salario" type="text" inputmode="decimal" class="form-control" placeholder="Ej: 1.800.000">
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="smmlv">Salario mínimo vigente - SMMLV ($)</label>
+            <input id="smmlv" type="text" inputmode="decimal" class="form-control" placeholder="Ej: 1.300.000">
+          </div>
+        </div>
+        <div class="row g-2 align-items-end mt-2">
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="subsidio">Subsidio transporte ($)</label>
+            <input id="subsidio" type="text" inputmode="decimal" class="form-control" value="114000">
+          </div>
+          <div class="col-12 col-md-8 d-grid">
+            <label class="form-label invisible">.</label>
+            <button class="btn btn-primary" type="button" onclick="calcular()">Calcular</button>
+          </div>
+        </div>
+        <small class="text-muted d-block mt-2">
+          Se acepta coma o punto decimal. Las reglas siguen el enunciado del PDF (salud 12%, pensión 16%, ARL 5.2%, retención 4% si salario &gt; 4 SMMLV). <!-- PDF -->
+        </small>
+      </div>
+    </div>
+
+    <!-- Resultado -->
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6 mb-3">2) Resultado</h2>
+
+        <div id="alerta" class="alert alert-secondary">Esperando datos…</div>
+
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead>
+              <tr>
+                <th>Concepto</th>
+                <th class="text-end">$</th>
+              </tr>
+            </thead>
+            <tbody id="tabla">
+              <!-- filas dinámicas -->
+            </tbody>
+            <tfoot>
+              <tr class="table-light">
+                <th>Total a pagar (NETO)</th>
+                <th id="neto" class="text-end">—</th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // -------- utilidades --------
+    function parseNumero(txt) {
+      if (typeof txt !== "string") return NaN;
+      // quitar separadores de miles comunes y aceptar coma decimal
+      const limpio = txt.replace(/\./g, "").replace(/,/g, ".").trim();
+      return Number(limpio);
+    }
+    function formatea(n) {
+      if (!Number.isFinite(n)) return "—";
+      return n.toLocaleString("es-CO", {maximumFractionDigits: 2});
+    }
+
+    // -------- cálculo principal --------
+    function calcular() {
+      const s = parseNumero(document.getElementById("salario").value);
+      const smmlv = parseNumero(document.getElementById("smmlv").value);
+      const subFijo = parseNumero(document.getElementById("subsidio").value); // permitido editar por si cambia
+
+      const alerta = document.getElementById("alerta");
+      const tbody = document.getElementById("tabla");
+      const neto = document.getElementById("neto");
+
+      tbody.innerHTML = "";
+      neto.textContent = "—";
+
+      // Validaciones
+      if (!Number.isFinite(s) || s <= 0 || !Number.isFinite(smmlv) || smmlv <= 0 || !Number.isFinite(subFijo) || subFijo < 0) {
+        alerta.className = "alert alert-danger";
+        alerta.textContent = "Ingresa valores válidos para salario, SMMLV y subsidio (salario/SMMLV > 0).";
+        return;
+      }
+
+      // Descuentos obligatorios (sobre salario base)
+      const dSalud   = s * 0.12;
+      const dPension = s * 0.16;
+      const dArl     = s * 0.052;
+
+      // Subsidio si salario < 2 * SMMLV
+      const aplicaSubsidio = s < (2 * smmlv);
+      const subsidio = aplicaSubsidio ? subFijo : 0;
+
+      // Retención 4% si salario > 4 * SMMLV (según enunciado)
+      const aplicaRetencion = s > (4 * smmlv);
+      const retencion = aplicaRetencion ? s * 0.04 : 0;
+
+      // Neto
+      const totalDescuentos = dSalud + dPension + dArl + retencion;
+      const totalPagar = s + subsidio - totalDescuentos;
+
+      alerta.className = "alert alert-success";
+      alerta.textContent = "Cálculo realizado.";
+
+      // Pintar filas
+      const filas = [
+        ["Salario base", s],
+        ["Subsidio transporte" + (aplicaSubsidio ? "" : " (no aplica)"), subsidio],
+        ["Descuento Salud (12%)", -dSalud],
+        ["Descuento Pensión (16%)", -dPension],
+        ["Descuento ARL (5.2%)", -dArl],
+        ["Retención (4%)" + (aplicaRetencion ? "" : " (no aplica)"), -retencion],
+        ["Total descuentos", -totalDescuentos]
+      ];
+      for (const [concepto, valor] of filas) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${concepto}</td>
+          <td class="text-end">${formatea(valor)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+      neto.textContent = formatea(totalPagar);
+    }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

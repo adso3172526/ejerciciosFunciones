@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Taller (FOR) - Ejercicio 6: Plano inclinado (F? = m·g·sin?)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-4" style="max-width: 960px;">
+    <h1 class="h4 mb-2">Taller ciclo <code>for</code> — Ejercicio 6</h1>
+    <p class="text-muted">
+      Calcula la fuerza paralela en un plano inclinado con <strong>F<sub>?</sub> = m · g · sin(?)</strong>, recorriendo un rango de ángulos con un
+      <code>for</code>. 
+    </p>
+
+    <!-- Paso 1: parámetros -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">1) Parámetros de entrada</h2>
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-3">
+            <label class="form-label" for="masa">Masa m (kg)</label>
+            <input id="masa" type="text" inputmode="decimal" class="form-control" placeholder="Ej: 5">
+          </div>
+          <div class="col-12 col-md-3">
+            <label class="form-label" for="g">Gravedad g (m/s²)</label>
+            <input id="g" type="text" inputmode="decimal" class="form-control" value="9.8">
+          </div>
+          <div class="col-12 col-md-2">
+            <label class="form-label" for="angIni">? inicial (°)</label>
+            <input id="angIni" type="text" inputmode="decimal" class="form-control" value="0">
+          </div>
+          <div class="col-12 col-md-2">
+            <label class="form-label" for="angFin">? final (°)</label>
+            <input id="angFin" type="text" inputmode="decimal" class="form-control" value="30">
+          </div>
+          <div class="col-12 col-md-2">
+            <label class="form-label" for="paso">Paso (°)</label>
+            <input id="paso" type="text" inputmode="decimal" class="form-control" value="5">
+          </div>
+        </div>
+
+        <div class="row g-2 align-items-end mt-2">
+          <div class="col-12 col-md-3 d-grid">
+            <button class="btn btn-primary" type="button" onclick="calcular()">Calcular</button>
+          </div>
+          <div class="col-12 col-md-9">
+            <div id="estado" class="alert alert-secondary mb-0">Define m, g y el rango de ?. El recorrido se hace con <code>for</code>. </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Paso 2: resultados -->
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6 mb-3">2) Resultados (ciclo <code>for</code>)</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>? (°)</th>
+                <th>sin(?)</th>
+                <th>F<sub>?</sub> = m·g·sin(?) (N)</th>
+              </tr>
+            </thead>
+            <tbody id="tabla"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resumen -->
+    <div class="row g-3 mt-3">
+      <div class="col-12 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Masa</h2>
+            <div id="resMasa" class="display-6 mb-0">—</div>
+            <div class="text-muted">kg</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">g</h2>
+            <div id="resG" class="display-6 mb-0">—</div>
+            <div class="text-muted">m/s²</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">F<sub>?</sub> promedio</h2>
+            <div id="promedio" class="display-6 mb-0">0</div>
+            <div class="text-muted">N</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS en línea -->
+  <script>
+    function parseNumero(txt) {
+      if (typeof txt !== "string") return NaN;
+      return Number(txt.trim().replace(",", "."));
+    }
+    function deg2rad(deg) { return deg * Math.PI / 180; }
+
+    function calcular() {
+      const m = parseNumero(document.getElementById("masa").value);
+      const g = parseNumero(document.getElementById("g").value);
+      const angIni = parseNumero(document.getElementById("angIni").value);
+      const angFin = parseNumero(document.getElementById("angFin").value);
+      const paso  = parseNumero(document.getElementById("paso").value);
+
+      const estado = document.getElementById("estado");
+      const tbody = document.getElementById("tabla");
+      const resMasa = document.getElementById("resMasa");
+      const resG = document.getElementById("resG");
+      const promedio = document.getElementById("promedio");
+
+      tbody.innerHTML = "";
+      promedio.textContent = "0";
+
+      // Validaciones básicas
+      if (!Number.isFinite(m) || m <= 0) {
+        estado.className = "alert alert-danger mb-0";
+        estado.textContent = "Ingresa una masa válida (> 0).";
+        return;
+      }
+      if (!Number.isFinite(g) || g <= 0) {
+        estado.className = "alert alert-danger mb-0";
+        estado.textContent = "Ingresa una gravedad válida (> 0).";
+        return;
+      }
+      if (!Number.isFinite(angIni) || !Number.isFinite(angFin) || !Number.isFinite(paso)) {
+        estado.className = "alert alert-danger mb-0";
+        estado.textContent = "Ingresa números válidos para ? inicial, ? final y paso.";
+        return;
+      }
+      if (paso <= 0) {
+        estado.className = "alert alert-danger mb-0";
+        estado.textContent = "El paso debe ser > 0.";
+        return;
+      }
+      if (angFin < angIni) {
+        estado.className = "alert alert-danger mb-0";
+        estado.textContent = "? final debe ser mayor o igual que ? inicial.";
+        return;
+      }
+
+      // Recorremos el rango con for
+      let sumaF = 0, count = 0, idx = 1;
+      for (let th = angIni; th <= angFin + 1e-12; th += paso) {
+        const sinv = Math.sin(deg2rad(th));
+        const Fpar = m * g * sinv;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx}</td>
+          <td>${th}</td>
+          <td>${sinv.toFixed(6)}</td>
+          <td>${Fpar.toFixed(2)}</td>
+        `;
+        tbody.appendChild(tr);
+
+        sumaF += Fpar;
+        count += 1;
+        idx += 1;
+      }
+
+      const prom = (count > 0) ? (sumaF / count) : 0;
+
+      // Resumen
+      resMasa.textContent = m;
+      resG.textContent = g;
+      promedio.textContent = prom.toFixed(2);
+
+      estado.className = "alert alert-success mb-0";
+      estado.textContent = "Cálculos completados con ciclo for.";
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

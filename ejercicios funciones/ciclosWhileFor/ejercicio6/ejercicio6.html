@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ejercicio 6 - Energía potencial gravitatoria (Epg = m·g·h)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-4" style="max-width: 860px;">
+    <h1 class="h4 mb-3">Ejercicio 6: Energía Potencial Gravitatoria</h1>
+    <p class="text-muted mb-4">
+      Fórmula: <strong>Epg = m × g × h</strong>, con <strong>g = 9.81 m/s²</strong> (Tierra). Se acumula la suma total y el conteo de cálculos.
+      El programa finaliza cuando <strong>h &lt; 0</strong>.
+    </p>
+
+    <!-- Entrada SIN <form> para evitar conflictos de submit -->
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Ingresar datos</h2>
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-4">
+            <label for="masa" class="form-label">Masa (m) en kg</label>
+            <input id="masa" type="text" inputmode="decimal" class="form-control" placeholder="Ej: 2.5">
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="altura" class="form-label">Altura (h) en m</label>
+            <input id="altura" type="text" inputmode="decimal" class="form-control" placeholder="Ej: 3">
+          </div>
+          <div class="col-12 col-md-4 d-grid">
+            <label class="form-label invisible">.</label>
+            <button id="btnCalcular" class="btn btn-primary" type="button" onclick="calcular()">Calcular</button>
+          </div>
+        </div>
+        <small class="text-muted d-block mt-2">
+          Acepta punto o coma decimal (ej: <code>2.5</code> o <code>2,5</code>). Si <strong>h &lt; 0</strong>, se finaliza.
+        </small>
+      </div>
+    </div>
+
+    <!-- Resumen -->
+    <div class="row g-3 mt-3">
+      <div class="col-12 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Último cálculo</h2>
+            <div id="ultimo" class="alert alert-secondary py-2 mb-0">Sin datos</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Conteo</h2>
+            <div id="conteo" class="display-6 mb-0">0</div>
+            <div class="text-muted">cálculos</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Suma total de Epg</h2>
+            <div id="total" class="display-6 mb-0">0</div>
+            <div class="text-muted">Joules (J)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historial -->
+    <div class="card shadow-sm mt-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Historial de cálculos</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>m (kg)</th>
+                <th>h (m)</th>
+                <th>Epg (J)</th>
+              </tr>
+            </thead>
+            <tbody id="tabla"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Estado final -->
+    <div id="fin" class="alert alert-info mt-3 d-none">
+      Programa finalizado: se ingresó <strong>altura negativa</strong>. Para reiniciar, recarga la página.
+    </div>
+  </div>
+
+  <!-- JS en línea (simple) -->
+  <script>
+    // ----- constantes y funciones puras -----
+    const G_TIERRA = 9.81; // m/s²
+    function parseNumero(txt) {
+      if (typeof txt !== "string") return NaN;
+      const limpio = txt.trim().replace(",", ".");
+      return Number(limpio);
+    }
+    function energiaPotencial(m, h, g = G_TIERRA) {
+      return m * g * h; // Epg = m·g·h
+    }
+
+    // ----- estado -----
+    let sumaEpg = 0;
+    let conteo = 0;
+    let finalizado = false;
+
+    // ----- refs UI -----
+    const inM = document.getElementById("masa");
+    const inH = document.getElementById("altura");
+    const btn = document.getElementById("btnCalcular");
+    const outUltimo = document.getElementById("ultimo");
+    const outConteo = document.getElementById("conteo");
+    const outTotal = document.getElementById("total");
+    const tbody = document.getElementById("tabla");
+    const alertaFin = document.getElementById("fin");
+
+    // ----- acción -----
+    function calcular() {
+      if (finalizado) return;
+
+      const m = parseNumero(inM.value);
+      const h = parseNumero(inH.value);
+
+      // Validaciones: números válidos y masa > 0 (físicamente razonable)
+      if (!Number.isFinite(m) || !Number.isFinite(h)) {
+        outUltimo.textContent = "Ingresa números válidos para m y h (ej: 2.5 y 3).";
+        return;
+      }
+      if (m <= 0) {
+        outUltimo.textContent = "La masa debe ser mayor que 0.";
+        return;
+      }
+
+      // Fin: altura negativa
+      if (h < 0) {
+        finalizar();
+        return;
+      }
+
+      // Cálculo y acumuladores
+      const E = energiaPotencial(m, h);
+      conteo++;
+      sumaEpg += E;
+
+      // Mostrar
+      outUltimo.textContent = `Epg = ${E.toFixed(2)} J`;
+      outConteo.textContent = String(conteo);
+      outTotal.textContent = sumaEpg.toFixed(2);
+
+      // Historial
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${conteo}</td>
+        <td>${m}</td>
+        <td>${h}</td>
+        <td>${E.toFixed(2)}</td>
+      `;
+      tbody.appendChild(tr);
+
+      // Limpiar y enfocar
+      inM.value = "";
+      inH.value = "";
+      inM.focus();
+    }
+
+    function finalizar() {
+      finalizado = true;
+      inM.disabled = true;
+      inH.disabled = true;
+      btn.disabled = true;
+      alertaFin.classList.remove("d-none");
+      outUltimo.textContent = "Altura negativa: programa finalizado.";
+    }
+
+    // Exponer para onclick
+    window.calcular = calcular;
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

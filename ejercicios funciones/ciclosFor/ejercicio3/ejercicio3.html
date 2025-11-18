@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Taller (FOR) - Ejercicio 3: Peso en distintos planetas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-4" style="max-width: 880px;">
+    <h1 class="h4 mb-2">Taller ciclo <code>for</code> — Ejercicio 3</h1>
+    <p class="text-muted">
+      Calcula el <strong>peso</strong> de un objeto en diferentes planetas, usando la fórmula <strong>P = m × g</strong>.
+      El cálculo se realiza con un ciclo <code>for</code> que recorre los valores de gravedad de cada planeta. :contentReference[oaicite:1]{index=1}
+    </p>
+
+    <!-- Entrada -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">1) Ingresar masa del objeto</h2>
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-5">
+            <label for="masa" class="form-label">Masa (kg)</label>
+            <input id="masa" type="text" inputmode="decimal" class="form-control" placeholder="Ej: 50">
+          </div>
+          <div class="col-12 col-md-3 d-grid">
+            <label class="form-label invisible">.</label>
+            <button class="btn btn-primary" type="button" onclick="calcular()">Calcular</button>
+          </div>
+        </div>
+        <small class="text-muted d-block mt-2">Presiona <strong>Calcular</strong> para ver el peso en cada planeta.</small>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6 mb-3">2) Resultados (usando <code>for</code>)</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Planeta</th>
+                <th>Gravedad (m/s²)</th>
+                <th>Peso (N)</th>
+              </tr>
+            </thead>
+            <tbody id="tabla"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resumen -->
+    <div class="row g-3 mt-3">
+      <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Masa ingresada</h2>
+            <div id="masaLabel" class="display-6 mb-0">—</div>
+            <div class="text-muted">kilogramos</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Promedio de peso</h2>
+            <div id="promedio" class="display-6 mb-0">0</div>
+            <div class="text-muted">Newtons (N)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function parseNumero(txt) {
+      if (typeof txt !== "string") return NaN;
+      return Number(txt.trim().replace(",", "."));
+    }
+
+    function calcular() {
+      const masa = parseNumero(document.getElementById("masa").value);
+      const tabla = document.getElementById("tabla");
+      const masaLabel = document.getElementById("masaLabel");
+      const promedio = document.getElementById("promedio");
+      tabla.innerHTML = "";
+
+      if (!Number.isFinite(masa) || masa <= 0) {
+        alert("Por favor ingresa una masa válida (positiva).");
+        return;
+      }
+
+      const planetas = [
+        { nombre: "Tierra", g: 9.8 },
+        { nombre: "Marte", g: 3.7 },
+        { nombre: "Júpiter", g: 24.8 },
+        { nombre: "Luna", g: 1.6 }
+      ];
+
+      let sumaPesos = 0;
+
+      // Ciclo FOR que recorre los planetas
+      for (let i = 0; i < planetas.length; i++) {
+        const P = masa * planetas[i].g;
+        sumaPesos += P;
+
+        const fila = document.createElement("tr");
+        fila.innerHTML = `
+          <td>${i + 1}</td>
+          <td>${planetas[i].nombre}</td>
+          <td>${planetas[i].g}</td>
+          <td>${P.toFixed(2)}</td>
+        `;
+        tabla.appendChild(fila);
+      }
+
+      const promedioPeso = sumaPesos / planetas.length;
+      masaLabel.textContent = masa;
+      promedio.textContent = promedioPeso.toFixed(2);
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ejercicio 2 - Mayoría de edad y promedio</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-4" style="max-width: 860px;">
+    <h1 class="h4 mb-2">Ejercicio 2: Mayoría de edad y promedio</h1>
+    <p class="text-muted">
+      Ingresa las edades de tres personas. Se verifica si cada una es <strong>mayor de edad (= 18)</strong>,
+      se calcula el <strong>promedio</strong> y se indica si el <strong>grupo</strong> está en mayoría (promedio = 18). <!-- PDF -->
+    </p>
+
+    <!-- Entrada -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">1) Ingresar edades</h2>
+        <form id="form" class="row g-2">
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="e1">Edad 1</label>
+            <input id="e1" type="text" inputmode="numeric" class="form-control" placeholder="Ej: 17" required>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="e2">Edad 2</label>
+            <input id="e2" type="text" inputmode="numeric" class="form-control" placeholder="Ej: 21" required>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="e3">Edad 3</label>
+            <input id="e3" type="text" inputmode="numeric" class="form-control" placeholder="Ej: 19" required>
+          </div>
+          <div class="col-12 d-grid mt-2">
+            <button class="btn btn-primary" type="submit">Calcular</button>
+          </div>
+        </form>
+        <small class="text-muted d-block mt-2">
+          Se permiten valores enteros (ej: 18). Si escribes decimales se tomarán como número real.
+        </small>
+      </div>
+    </div>
+
+    <!-- Resultados por persona -->
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body text-center">
+            <h2 class="h6">Persona 1</h2>
+            <div id="r1" class="alert alert-secondary mb-0">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body text-center">
+            <h2 class="h6">Persona 2</h2>
+            <div id="r2" class="alert alert-secondary mb-0">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-body text-center">
+            <h2 class="h6">Persona 3</h2>
+            <div id="r3" class="alert alert-secondary mb-0">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Promedio y conclusión -->
+    <div class="row g-3 mt-3">
+      <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+          <div class="card-body text-center">
+            <h2 class="h6">Promedio de edades</h2>
+            <div id="promedio" class="display-6">—</div>
+            <div class="text-muted">años</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6">Conclusión para el grupo</h2>
+            <div id="grupo" class="alert alert-info mb-0">Esperando datos…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script>
+    // ---- utilidades simples ----
+    function parseNumero(valor) {
+      if (typeof valor !== "string") return NaN;
+      // acepta coma o punto
+      return Number(valor.trim().replace(",", "."));
+    }
+    function esMayorDeEdad(edad) { return edad >= 18; }
+
+    // ---- referencias ----
+    const form = document.getElementById("form");
+    const r1 = document.getElementById("r1");
+    const r2 = document.getElementById("r2");
+    const r3 = document.getElementById("r3");
+    const outProm = document.getElementById("promedio");
+    const outGrupo = document.getElementById("grupo");
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const e1 = parseNumero(document.getElementById("e1").value);
+      const e2 = parseNumero(document.getElementById("e2").value);
+      const e3 = parseNumero(document.getElementById("e3").value);
+
+      // Validación básica (= 0 y número)
+      if (![e1, e2, e3].every(v => Number.isFinite(v) && v >= 0)) {
+        outGrupo.className = "alert alert-danger";
+        outGrupo.textContent = "Todas las edades deben ser números válidos (= 0).";
+        [r1, r2, r3].forEach(el => { el.className = "alert alert-secondary mb-0"; el.textContent = "—"; });
+        outProm.textContent = "—";
+        return;
+      }
+
+      // Mayoría individual
+      const mayor1 = esMayorDeEdad(e1);
+      const mayor2 = esMayorDeEdad(e2);
+      const mayor3 = esMayorDeEdad(e3);
+
+      r1.className = "alert " + (mayor1 ? "alert-success" : "alert-warning") + " mb-0";
+      r2.className = "alert " + (mayor2 ? "alert-success" : "alert-warning") + " mb-0";
+      r3.className = "alert " + (mayor3 ? "alert-success" : "alert-warning") + " mb-0";
+
+      r1.textContent = `Edad: ${e1} ? ${mayor1 ? "Mayor de edad" : "Menor de edad"}`;
+      r2.textContent = `Edad: ${e2} ? ${mayor2 ? "Mayor de edad" : "Menor de edad"}`;
+      r3.textContent = `Edad: ${e3} ? ${mayor3 ? "Mayor de edad" : "Menor de edad"}`;
+
+      // Promedio y conclusión de grupo
+      const prom = (e1 + e2 + e3) / 3;
+      outProm.textContent = prom.toFixed(2);
+
+      if (prom >= 18) {
+        outGrupo.className = "alert alert-success";
+        outGrupo.textContent = "El grupo está en la mayoría de edad (promedio = 18).";
+      } else {
+        outGrupo.className = "alert alert-warning";
+        outGrupo.textContent = "El grupo NO está en la mayoría de edad (promedio < 18).";
+      }
+    });
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

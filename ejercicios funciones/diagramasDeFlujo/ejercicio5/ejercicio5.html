@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ejercicio 5 - Fuerza vs Umbral (F = m × a)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-4" style="max-width: 900px;">
+    <h1 class="h4 mb-2">Ejercicio 5: Fuerza vs Umbral</h1>
+    <p class="text-muted">
+      Ingresa <strong>masa (m)</strong> y <strong>aceleración (a)</strong>. Se calcula <strong>F = m × a</strong> y se compara con
+      <strong>100 N</strong>: si <strong>F = 100</strong> ? “La fuerza es alta”; si <strong>F &lt; 100</strong> ? “La fuerza es baja”. :contentReference[oaicite:1]{index=1}
+    </p>
+
+    <!-- Entradas -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">1) Ingresar datos</h2>
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-4">
+            <label for="masa" class="form-label">Masa (m) en kg</label>
+            <input id="masa" type="text" inputmode="decimal" class="form-control" placeholder="Ej: 12.5">
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="acel" class="form-label">Aceleración (a) en m/s²</label>
+            <input id="acel" type="text" inputmode="decimal" class="form-control" placeholder="Ej: 8">
+          </div>
+          <div class="col-12 col-md-4 d-grid">
+            <label class="form-label invisible">.</label>
+            <button class="btn btn-primary" type="button" onclick="calcular()">Calcular</button>
+          </div>
+        </div>
+        <small class="text-muted d-block mt-2">
+          Acepta coma o punto decimal. Fórmula de la Segunda Ley: <code>F = m × a</code>. :contentReference[oaicite:2]{index=2}
+        </small>
+      </div>
+    </div>
+
+    <!-- Resultado -->
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">Resultado</h2>
+            <div id="resultado" class="alert alert-secondary mb-0">Esperando datos…</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-2">F calculada</h2>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Newtons (N)</span>
+              <span id="fuerza" class="display-6">—</span>
+            </div>
+            <div class="progress mt-2" role="progressbar" aria-label="F">
+              <div id="barra" class="progress-bar" style="width:0%"></div>
+            </div>
+            <small class="text-muted">Barra aproximada respecto al umbral de 100 N.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historial simple (opcional para practicar) -->
+    <div class="card shadow-sm mt-3">
+      <div class="card-body">
+        <h2 class="h6 mb-3">2) Historial de cálculos</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>m (kg)</th>
+                <th>a (m/s²)</th>
+                <th>F (N)</th>
+                <th>Clasificación</th>
+              </tr>
+            </thead>
+            <tbody id="tabla"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS en línea -->
+  <script>
+    // --- utilidades ---
+    function parseNumero(s) {
+      if (typeof s !== "string") return NaN;
+      return Number(s.trim().replace(",", "."));
+    }
+    function fuerza(m, a) { return m * a; } // F = m × a
+
+    // --- refs ---
+    const inM = document.getElementById("masa");
+    const inA = document.getElementById("acel");
+    const outRes = document.getElementById("resultado");
+    const outF = document.getElementById("fuerza");
+    const barra = document.getElementById("barra");
+    const tbody = document.getElementById("tabla");
+
+    let conteo = 0;
+
+    function calcular() {
+      const m = parseNumero(inM.value);
+      const a = parseNumero(inA.value);
+
+      if (!Number.isFinite(m) || !Number.isFinite(a) || m < 0 || a < 0) {
+        outRes.className = "alert alert-danger mb-0";
+        outRes.textContent = "Ingresa m y a válidos (= 0).";
+        outF.textContent = "—";
+        barra.style.width = "0%";
+        return;
+      }
+
+      const F = fuerza(m, a);
+      outF.textContent = F.toFixed(2);
+
+      const umbral = 100;
+      const clas = (F >= umbral) ? "La fuerza es ALTA" : "La fuerza es BAJA";
+      outRes.className = (F >= umbral) ? "alert alert-success mb-0" : "alert alert-warning mb-0";
+      outRes.textContent = `${clas} (umbral: ${umbral} N)`;
+
+      // barra (0–100% aprox respecto al umbral; si pasa 100%, la lleno)
+      const pct = Math.min(1, F / umbral) * 100;
+      barra.style.width = pct.toFixed(0) + "%";
+
+      // historial
+      conteo++;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${conteo}</td>
+        <td>${m}</td>
+        <td>${a}</td>
+        <td>${F.toFixed(2)}</td>
+        <td>${(F >= umbral) ? "Alta" : "Baja"}</td>
+      `;
+      tbody.appendChild(tr);
+
+      // limpiar y enfocar
+      inM.value = "";
+      inA.value = "";
+      inM.focus();
+    }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
